@@ -71,6 +71,27 @@ static const NotificationSequence seq_neutral = {
     NULL,
 };
 
+/* Which setting owns a message. Anything that is not a channel (a delay) is
+ * always kept, so the timing survives when a channel is dropped. */
+static bool channel_enabled(const TalosApp* app, NotificationMessageType type) {
+    switch(type) {
+    case NotificationMessageTypeVibro:
+        return app->settings.vibro;
+    case NotificationMessageTypeSoundOn:
+    case NotificationMessageTypeSoundOff:
+        return app->settings.sound;
+    case NotificationMessageTypeLedRed:
+    case NotificationMessageTypeLedGreen:
+    case NotificationMessageTypeLedBlue:
+    case NotificationMessageTypeLedBlinkStart:
+    case NotificationMessageTypeLedBlinkStop:
+    case NotificationMessageTypeLedBlinkColor:
+        return app->settings.led;
+    default:
+        return true;
+    }
+}
+
 void talos_notify_graded(TalosApp* app, const TlsGrade* grade) {
     furi_assert(app);
     furi_assert(grade);
@@ -94,11 +115,16 @@ void talos_notify_graded(TalosApp* app, const TlsGrade* grade) {
         break;
     }
 
-    /* The sequences mix LED, vibro and tone; if the user turned all three off,
-     * stay silent rather than firing a half-muted one. */
-    if(app->settings.led || app->settings.sound || app->settings.vibro) {
-        notification_message(app->notifications, seq);
+    /* Drop the messages of every channel the user turned off, keeping the
+     * delays so what is left still has its rhythm. */
+    const NotificationMessage* playable[16];
+    size_t n = 0;
+    for(size_t i = 0; (*seq)[i] != NULL && n + 1 < COUNT_OF(playable); i++) {
+        if(channel_enabled(app, (*seq)[i]->type)) playable[n++] = (*seq)[i];
     }
+    playable[n] = NULL;
+
+    if(n > 0) notification_message(app->notifications, &playable);
 }
 
 /* ------------------------------------------------ view dispatcher glue ---- */
