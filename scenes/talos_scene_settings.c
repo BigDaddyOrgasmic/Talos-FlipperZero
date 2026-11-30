@@ -49,6 +49,12 @@ static void settings_led_cb(VariableItem* item) {
     variable_item_set_current_value_text(item, on_off[v]);
 }
 
+/* The clear row carries two values only so the module draws both arrows; the
+ * enter handler owns the text, so moving away and back restores the offer. */
+static void settings_clear_cb(VariableItem* item) {
+    variable_item_set_current_value_text(item, "OK");
+}
+
 /* OK on "Clear keyring" wipes the CSV and reports back in the item's value
  * column, so the action confirms itself without a modal. */
 static void settings_enter_cb(void* context, uint32_t index) {
@@ -96,7 +102,7 @@ void talos_scene_settings_on_enter(void* context) {
     variable_item_set_current_value_index(item, app->settings.led);
     variable_item_set_current_value_text(item, on_off[app->settings.led]);
 
-    item = variable_item_list_add(list, "Clear keyring", 0, NULL, app);
+    item = variable_item_list_add(list, "Clear keyring", 2, settings_clear_cb, app);
     variable_item_set_current_value_text(item, "OK");
     app->clear_log_item = item;
 
