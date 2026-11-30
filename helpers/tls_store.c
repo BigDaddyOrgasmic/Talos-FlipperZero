@@ -125,7 +125,7 @@ uint8_t tls_store_log_render(FuriString* out, uint8_t max) {
     Stream* stream = file_stream_alloc(storage);
     /* On the heap: twenty entries is about 1.8 KB, and this runs on a 4 KB app
      * stack that the widget and FuriString are already drawing from. */
-    TlsLogRow* ring = malloc(sizeof(TlsLogRow) * TLS_LOG_WINDOW);
+    TlsLogRow* ring = malloc(sizeof(TlsLogRow) * max);
     uint8_t count = 0;
     uint8_t head = 0;
 
