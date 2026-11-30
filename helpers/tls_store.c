@@ -102,6 +102,20 @@ bool tls_store_log_append(const TlsGrade* grade, const TlsReading* reading) {
     return ok;
 }
 
+/* Only the newest slice of the log is ever useful: a site survey is walked in
+ * one sitting, and the log has no cap. Reading the tail bounds both the time
+ * and the memory a grade costs. */
+#define TLS_LOG_TAIL_BYTES (32u * 1024u)
+
+/* Seek to the requested tail and drop the fragment the seek lands in. False
+ * when there is nothing left to read. */
+static bool log_tail_begin(Stream* stream, FuriString* line) {
+    const size_t skip = tls_log_tail_offset(stream_size(stream), TLS_LOG_TAIL_BYTES);
+    if(skip == 0) return true;
+    if(!stream_seek(stream, (int32_t)skip, StreamOffsetFromStart)) return false;
+    return stream_read_line(stream, line);
+}
+
 uint8_t tls_store_log_render(FuriString* out, uint8_t max) {
     furi_assert(out);
     if(max == 0) return 0;
@@ -185,8 +199,10 @@ bool tls_store_nearest_delta(const uint8_t* rom, uint8_t rom_len, uint64_t* out_
 
     if(file_stream_open(stream, TLS_LOG_PATH, FSAM_READ, FSOM_OPEN_EXISTING)) {
         FuriString* line = furi_string_alloc();
-        while(stream_read_line(stream, line)) {
-            tls_neighbour_offer(&near, furi_string_get_cstr(line));
+        if(log_tail_begin(stream, line)) {
+            while(stream_read_line(stream, line)) {
+                tls_neighbour_offer(&near, furi_string_get_cstr(line));
+            }
         }
         furi_string_free(line);
     }
