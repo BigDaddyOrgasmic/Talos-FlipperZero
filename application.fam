@@ -31,5 +31,5 @@ App(
         "read-only: it never writes a blank, never emulates your key, and leaves "
         "the part exactly as it found it."
     ),
-    requires=["gui", "storage"],
+    requires=["gui", "storage", "notification", "ibutton"],
 )
