@@ -886,6 +886,122 @@ static void grade_unread(TlsGrade* out) {
 
 /* ---------------------------------------------------------- the main path - */
 
+static void verdict_intro(
+    char* v,
+    size_t vs,
+    const TlsFamilyInfo* info,
+    bool is_dallas,
+    uint8_t family);
+static void verdict_auth(char* v, size_t vs, const TlsGrade* g);
+static void verdict_crc(char* v, size_t vs, const TlsReading* r);
+static void verdict_neighbour(char* v, size_t vs, const TlsReading* r, uint16_t guess_bits);
+static void verdict_remedy(char* v, size_t vs, TlsCloneClass clone);
+static void verdict_closer(char* v, size_t vs);
+
+static void verdict_intro(
+    char* v,
+    size_t vs,
+    const TlsFamilyInfo* info,
+    bool is_dallas,
+    uint8_t family) {
+    if(is_dallas) {
+        vcat(v, vs, "%s, family code %02X.\n\n", info->part, family);
+    } else {
+        vcat(v, vs, "%s intercom key.\n\n", info->part);
+    }
+}
+
+static void verdict_auth(char* v, size_t vs, const TlsGrade* g) {
+    if(g->parts.auth == 0) {
+        vcat(
+            v,
+            vs,
+            "The whole conversation is one command and %u bits of answer. There "
+            "is no challenge, no nonce, nothing held back - so whoever touches "
+            "this key once holds everything the lock will ever ask for. That is "
+            "the 45 points for authentication, and this key scores none of "
+            "them.\n\n",
+            (unsigned)g->id_bits);
+    } else if(g->parts.auth < 20) {
+        vcat(
+            v,
+            vs,
+            "This part does ask for a password before it gives up its memory, "
+            "which is more than a plain key does. But the password travels the "
+            "same two wires in the clear, so anyone who can bridge the contact "
+            "while the key is used legitimately walks away with it. A gate is "
+            "not a secret.\n\n");
+    } else {
+        vcat(
+            v,
+            vs,
+            "This part carries a real authentication engine: the reader sends a "
+            "challenge, the key answers with a MAC computed from a secret that "
+            "is never transmitted and cannot be read back. Copying it means "
+            "recovering that secret, which is lab work, not keyring work.\n\n"
+            "The caveat is the important part. Talos reads the ROM, which is all "
+            "any 1-Wire device offers without being asked - it cannot see "
+            "whether your lock ever issues a challenge. Plenty of installations "
+            "fit crypto-capable buttons and then compare the serial anyway. If "
+            "yours does, this key is an F like any other.\n\n");
+    }
+}
+
+static void verdict_crc(char* v, size_t vs, const TlsReading* r) {
+    vcat(
+        v,
+        vs,
+        "The CRC in byte 7 does not match the first seven bytes (it should "
+        "have been %02X). Either the contact broke mid-read, or this is a "
+        "blank that a copier programmed without fixing the checksum - which "
+        "is to say, a key that is already a copy.\n\n",
+        r->crc_calc);
+}
+
+static void verdict_neighbour(char* v, size_t vs, const TlsReading* r, uint16_t guess_bits) {
+    vcat(
+        v,
+        vs,
+        "One more thing, and it is the one people do not expect. A key "
+        "already in your log sits %llu serial numbers from this one. Dallas "
+        "hands serials out in sequence, so a site that bought a strip of "
+        "keys holds a contiguous run of them. Read one, and the rest are a "
+        "short walk away - about %u tries, not the 281 trillion the 48-bit "
+        "field suggests.\n\n",
+        (unsigned long long)r->neighbour_delta,
+        1u << guess_bits);
+}
+
+static void verdict_remedy(char* v, size_t vs, TlsCloneClass clone) {
+    if(clone == TlsCloneInstant) {
+        vcat(
+            v,
+            vs,
+            "What to do about it: nothing at this layer will help. A longer "
+            "serial, a different family code, a fob in a different colour - all "
+            "of it is still a number read by anyone who touches it. The fix is "
+            "to move the credential to something that authenticates: a DESFire "
+            "or Seos card at 13.56 MHz, or, staying on 1-Wire, a DS1961S with a "
+            "reader that actually issues the challenge.\n\n");
+    } else if(clone == TlsCloneBlank || clone == TlsCloneSniff) {
+        vcat(
+            v,
+            vs,
+            "What to do about it: check whether your reader actually looks at "
+            "the memory in this part, or only at the ROM. If it is the ROM, this "
+            "key is a DS1990A wearing a bigger die, and it grades like one.\n\n");
+    }
+}
+
+static void verdict_closer(char* v, size_t vs) {
+    vcat(
+        v,
+        vs,
+        "Talos read this key and put it back exactly as it found it. It does "
+        "not write blanks and does not emulate. Everything above is what any "
+        "reader learns for free.");
+}
+
 void tls_grade_evaluate(const TlsReading* reading, TlsGrade* out) {
     if(out == NULL) return;
     memset(out, 0, sizeof(*out));
@@ -1111,94 +1227,12 @@ void tls_grade_evaluate(const TlsReading* reading, TlsGrade* out) {
     const size_t vs = sizeof(out->verdict);
     v[0] = '\0';
 
-    if(is_dallas) {
-        vcat(v, vs, "%s, family code %02X.\n\n", info->part, out->family);
-    } else {
-        vcat(v, vs, "%s intercom key.\n\n", info->part);
-    }
-
-    if(out->parts.auth == 0) {
-        vcat(
-            v,
-            vs,
-            "The whole conversation is one command and %u bits of answer. There "
-            "is no challenge, no nonce, nothing held back - so whoever touches "
-            "this key once holds everything the lock will ever ask for. That is "
-            "the 45 points for authentication, and this key scores none of "
-            "them.\n\n",
-            (unsigned)out->id_bits);
-    } else if(out->parts.auth < 20) {
-        vcat(
-            v,
-            vs,
-            "This part does ask for a password before it gives up its memory, "
-            "which is more than a plain key does. But the password travels the "
-            "same two wires in the clear, so anyone who can bridge the contact "
-            "while the key is used legitimately walks away with it. A gate is "
-            "not a secret.\n\n");
-    } else {
-        vcat(
-            v,
-            vs,
-            "This part carries a real authentication engine: the reader sends a "
-            "challenge, the key answers with a MAC computed from a secret that "
-            "is never transmitted and cannot be read back. Copying it means "
-            "recovering that secret, which is lab work, not keyring work.\n\n"
-            "The caveat is the important part. Talos reads the ROM, which is all "
-            "any 1-Wire device offers without being asked - it cannot see "
-            "whether your lock ever issues a challenge. Plenty of installations "
-            "fit crypto-capable buttons and then compare the serial anyway. If "
-            "yours does, this key is an F like any other.\n\n");
-    }
-
-    if(is_dallas && !reading->crc_ok) {
-        vcat(
-            v,
-            vs,
-            "The CRC in byte 7 does not match the first seven bytes (it should "
-            "have been %02X). Either the contact broke mid-read, or this is a "
-            "blank that a copier programmed without fixing the checksum - which "
-            "is to say, a key that is already a copy.\n\n",
-            reading->crc_calc);
-    }
-
+    verdict_intro(v, vs, info, is_dallas, out->family);
+    verdict_auth(v, vs, out);
+    if(is_dallas && !reading->crc_ok) verdict_crc(v, vs, reading);
     if(is_dallas && reading->neighbour_delta > 0 && penalty > 0) {
-        vcat(
-            v,
-            vs,
-            "One more thing, and it is the one people do not expect. A key "
-            "already in your log sits %llu serial numbers from this one. Dallas "
-            "hands serials out in sequence, so a site that bought a strip of "
-            "keys holds a contiguous run of them. Read one, and the rest are a "
-            "short walk away - about %u tries, not the 281 trillion the 48-bit "
-            "field suggests.\n\n",
-            (unsigned long long)reading->neighbour_delta,
-            1u << guess_bits);
+        verdict_neighbour(v, vs, reading, guess_bits);
     }
-
-    if(out->clone == TlsCloneInstant) {
-        vcat(
-            v,
-            vs,
-            "What to do about it: nothing at this layer will help. A longer "
-            "serial, a different family code, a fob in a different colour - all "
-            "of it is still a number read by anyone who touches it. The fix is "
-            "to move the credential to something that authenticates: a DESFire "
-            "or Seos card at 13.56 MHz, or, staying on 1-Wire, a DS1961S with a "
-            "reader that actually issues the challenge.\n\n");
-    } else if(out->clone == TlsCloneBlank || out->clone == TlsCloneSniff) {
-        vcat(
-            v,
-            vs,
-            "What to do about it: check whether your reader actually looks at "
-            "the memory in this part, or only at the ROM. If it is the ROM, this "
-            "key is a DS1990A wearing a bigger die, and it grades like one.\n\n");
-    }
-
-    vcat(
-        v,
-        vs,
-        "Talos read this key and put it back exactly as it found it. It does "
-        "not write blanks and does not emulate. Everything above is what any "
-        "reader learns for free.");
+    verdict_remedy(v, vs, out->clone);
+    verdict_closer(v, vs);
 }
