@@ -65,6 +65,13 @@ void tls_store_settings_load(TalosSettings* s) {
     }
     /* Never let a file on the SD card index an array. */
     if(loaded.hold >= TlsHoldCount) loaded.hold = TlsHold20s;
+    /* Booleans index a two-element label table and drive the value index, so
+     * anything but 0 or 1 has to be normalised, not carried. */
+    loaded.sound = loaded.sound ? true : false;
+    loaded.vibro = loaded.vibro ? true : false;
+    loaded.led = loaded.led ? true : false;
+    loaded.logging = loaded.logging ? true : false;
+    loaded.neighbours = loaded.neighbours ? true : false;
     *s = loaded;
 }
 
