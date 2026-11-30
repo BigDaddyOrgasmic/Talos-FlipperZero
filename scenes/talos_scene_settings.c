@@ -18,35 +18,23 @@ static void settings_hold_cb(VariableItem* item) {
     app->settings.hold = v;
     variable_item_set_current_value_text(item, tls_hold_label(v));
 }
-static void settings_neighbours_cb(VariableItem* item) {
-    TalosApp* app = variable_item_get_context(item);
+static void settings_bool_cb(VariableItem* item) {
+    TalosBoolRow* row = variable_item_get_context(item);
     const uint8_t v = variable_item_get_current_value_index(item);
-    app->settings.neighbours = v;
-    variable_item_set_current_value_text(item, on_off[v]);
+    *row->field = (v != 0);
+    variable_item_set_current_value_text(item, on_off[*row->field]);
 }
-static void settings_logging_cb(VariableItem* item) {
-    TalosApp* app = variable_item_get_context(item);
-    const uint8_t v = variable_item_get_current_value_index(item);
-    app->settings.logging = v;
-    variable_item_set_current_value_text(item, on_off[v]);
-}
-static void settings_sound_cb(VariableItem* item) {
-    TalosApp* app = variable_item_get_context(item);
-    const uint8_t v = variable_item_get_current_value_index(item);
-    app->settings.sound = v;
-    variable_item_set_current_value_text(item, on_off[v]);
-}
-static void settings_vibro_cb(VariableItem* item) {
-    TalosApp* app = variable_item_get_context(item);
-    const uint8_t v = variable_item_get_current_value_index(item);
-    app->settings.vibro = v;
-    variable_item_set_current_value_text(item, on_off[v]);
-}
-static void settings_led_cb(VariableItem* item) {
-    TalosApp* app = variable_item_get_context(item);
-    const uint8_t v = variable_item_get_current_value_index(item);
-    app->settings.led = v;
-    variable_item_set_current_value_text(item, on_off[v]);
+
+static void add_bool_row(
+    VariableItemList* list,
+    TalosBoolRow* row,
+    const char* label,
+    bool* field,
+    bool value) {
+    row->field = field;
+    VariableItem* item = variable_item_list_add(list, label, 2, settings_bool_cb, row);
+    variable_item_set_current_value_index(item, value ? 1 : 0);
+    variable_item_set_current_value_text(item, on_off[value ? 1 : 0]);
 }
 
 /* The clear row carries two values only so the module draws both arrows; the
@@ -82,25 +70,11 @@ void talos_scene_settings_on_enter(void* context) {
     variable_item_set_current_value_index(item, app->settings.hold);
     variable_item_set_current_value_text(item, tls_hold_label(app->settings.hold));
 
-    item = variable_item_list_add(list, "Serial check", 2, settings_neighbours_cb, app);
-    variable_item_set_current_value_index(item, app->settings.neighbours);
-    variable_item_set_current_value_text(item, on_off[app->settings.neighbours]);
-
-    item = variable_item_list_add(list, "Log keys", 2, settings_logging_cb, app);
-    variable_item_set_current_value_index(item, app->settings.logging);
-    variable_item_set_current_value_text(item, on_off[app->settings.logging]);
-
-    item = variable_item_list_add(list, "Sound", 2, settings_sound_cb, app);
-    variable_item_set_current_value_index(item, app->settings.sound);
-    variable_item_set_current_value_text(item, on_off[app->settings.sound]);
-
-    item = variable_item_list_add(list, "Vibro", 2, settings_vibro_cb, app);
-    variable_item_set_current_value_index(item, app->settings.vibro);
-    variable_item_set_current_value_text(item, on_off[app->settings.vibro]);
-
-    item = variable_item_list_add(list, "LED", 2, settings_led_cb, app);
-    variable_item_set_current_value_index(item, app->settings.led);
-    variable_item_set_current_value_text(item, on_off[app->settings.led]);
+    add_bool_row(list, &app->bool_rows[0], "Serial check", &app->settings.neighbours, app->settings.neighbours);
+    add_bool_row(list, &app->bool_rows[1], "Log keys", &app->settings.logging, app->settings.logging);
+    add_bool_row(list, &app->bool_rows[2], "Sound", &app->settings.sound, app->settings.sound);
+    add_bool_row(list, &app->bool_rows[3], "Vibro", &app->settings.vibro, app->settings.vibro);
+    add_bool_row(list, &app->bool_rows[4], "LED", &app->settings.led, app->settings.led);
 
     item = variable_item_list_add(list, "Clear keyring", 2, settings_clear_cb, app);
     variable_item_set_current_value_text(item, "OK");

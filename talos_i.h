@@ -36,6 +36,11 @@ typedef enum {
     TalosCustomEventReport, /* user opened the full breakdown */
 } TalosCustomEvent;
 
+/* Context for a boolean settings row. The field pointer must outlive the row. */
+typedef struct {
+    bool* field;
+} TalosBoolRow;
+
 typedef struct {
     Gui* gui;
     ViewDispatcher* view_dispatcher;
@@ -47,6 +52,8 @@ typedef struct {
     /* The "Clear keyring" row, kept so its enter handler can report back into
      * the value column. The module exposes no way to look an item up by index. */
     VariableItem* clear_log_item;
+    /* Context for the five boolean settings rows; must outlive the list. */
+    TalosBoolRow bool_rows[5];
     Widget* widget;
     ScanView* scan_view;
     ResultView* result_view;
