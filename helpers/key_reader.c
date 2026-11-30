@@ -34,27 +34,6 @@ static void key_reader_read_cb(void* context) {
     unlock(r);
 }
 
-/* ---------------------------------------------------------- classification -- *
- * Which of Talos's three wire protocols answered.
- *
- * By name first, because the firmware's protocol *ids* are positions in its own
- * table and shift whenever a protocol is added, while the names are stable
- * strings. By payload length second, as a fallback: 2 and 4 bytes are the only
- * sizes the two intercom formats use, so a rename upstream degrades to a
- * correct guess rather than a failed read. Everything else with a full 8-byte
- * ROM is Dallas, and from there the family code in byte 0 - assigned by the
- * silicon vendor - decides what the part actually is. */
-static TlsProto key_reader_classify(const char* name, uint8_t data_len) {
-    if(name != NULL) {
-        if(strstr(name, "Cyfral") != NULL) return TlsProtoCyfral;
-        if(strstr(name, "Metakom") != NULL) return TlsProtoMetakom;
-    }
-    if(data_len >= TLS_ROM_LEN) return TlsProtoDallas;
-    if(data_len == 2) return TlsProtoCyfral;
-    if(data_len == 4) return TlsProtoMetakom;
-    return TlsProtoUnread;
-}
-
 /* Pull hex byte pairs out of a rendered string.
  *
  * Only used when the protocol hands back no editable data - the firmware's
@@ -194,7 +173,7 @@ bool key_reader_take(KeyReader* r, KeyCapture* out, FuriString* rendered) {
     furi_string_free(uid);
 
     out->reading.data_len = len;
-    out->reading.proto = key_reader_classify(out->fw_name, len);
+    out->reading.proto = tls_proto_classify(out->fw_name, len);
 
     /* The ROM's own checksum, computed here rather than trusted: a key whose
      * CRC does not match has either been misread or been programmed onto a

@@ -162,6 +162,11 @@ void tls_grade_add_finding(TlsGrade* out, TlsFindSeverity sev, const char* text)
  */
 uint8_t tls_crc8(const uint8_t* data, size_t len);
 
+/** Which wire protocol answered, from the firmware's protocol name and the
+ *  payload length. Names are stable where the firmware's ids are not; length is
+ *  the fallback. Exposed so the ladder is host-tested. */
+TlsProto tls_proto_classify(const char* name, uint8_t data_len);
+
 /** Bytes 1..6 of a Dallas ROM, least significant first, as one 48-bit number.
  *  Shared with the log layer so the byte order is defined in one place. */
 uint64_t tls_rom_serial(const uint8_t* rom);

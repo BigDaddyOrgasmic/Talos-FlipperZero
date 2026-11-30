@@ -709,6 +709,19 @@ static void test_thesis(void) {
 
 /* -------------------------------------------------------------------- main -- */
 
+static void test_classify(void) {
+    printf("Protocol classification\n");
+
+    CHECK_EQ_INT(tls_proto_classify("Cyfral", 2), TlsProtoCyfral, "Cyfral by name");
+    CHECK_EQ_INT(tls_proto_classify("Metakom", 4), TlsProtoMetakom, "Metakom by name");
+    CHECK_EQ_INT(tls_proto_classify("DS1990A [RW1990]", 8), TlsProtoDallas, "Dallas by name");
+    CHECK_EQ_INT(tls_proto_classify("Renamed by upstream", 2), TlsProtoCyfral, "rename falls back to 2 bytes");
+    CHECK_EQ_INT(tls_proto_classify("Renamed by upstream", 4), TlsProtoMetakom, "rename falls back to 4 bytes");
+    CHECK_EQ_INT(tls_proto_classify(NULL, 8), TlsProtoDallas, "8 bytes with no name is Dallas");
+    CHECK_EQ_INT(tls_proto_classify(NULL, 3), TlsProtoUnread, "3 bytes is neither");
+    CHECK_EQ_INT(tls_proto_classify(NULL, 0), TlsProtoUnread, "nothing read");
+}
+
 int main(void) {
     printf("\nTalos grading engine\n====================\n\n");
 
@@ -717,6 +730,7 @@ int main(void) {
     test_families();
     test_family_coverage();
     test_intercom();
+    test_classify();
     test_unlisted();
     test_crc_failure();
     test_suspect();

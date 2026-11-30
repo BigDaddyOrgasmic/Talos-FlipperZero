@@ -146,6 +146,17 @@ const char* tls_score_letter(int score) {
     return "F";
 }
 
+TlsProto tls_proto_classify(const char* name, uint8_t data_len) {
+    if(name != NULL) {
+        if(strstr(name, "Cyfral") != NULL) return TlsProtoCyfral;
+        if(strstr(name, "Metakom") != NULL) return TlsProtoMetakom;
+    }
+    if(data_len >= TLS_ROM_LEN) return TlsProtoDallas;
+    if(data_len == 2) return TlsProtoCyfral;
+    if(data_len == 4) return TlsProtoMetakom;
+    return TlsProtoUnread;
+}
+
 /* Band boundaries are chosen to land on the letter boundaries: CLONEABLE ends
  * where F ends, and CHALLENGED starts where B starts. So the word and the letter
  * never tell different stories. */
