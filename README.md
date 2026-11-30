@@ -5,7 +5,7 @@
 [![Build FAP](https://github.com/at0m-b0mb/Talos-FlipperZero/actions/workflows/build.yml/badge.svg)](https://github.com/at0m-b0mb/Talos-FlipperZero/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2FD3A5.svg)](LICENSE)
 [![Flipper Zero](https://img.shields.io/badge/Flipper%20Zero-iButton-C68D4A.svg)](https://flipperzero.one/)
-[![API](https://img.shields.io/badge/API-87.1%20%7C%2088.2-2FD3A5.svg)](https://github.com/flipperdevices/flipperzero-firmware)
+[![API](https://img.shields.io/badge/API-87.1%20%7C%2088.26-2FD3A5.svg)](https://github.com/flipperdevices/flipperzero-firmware)
 [![Engine tests](https://img.shields.io/badge/engine%20tests-3966%20checks-2FD3A5.svg)](test/host_grade_test.c)
 
 **Touch a Dallas key to the contact. Find out what it actually proves.**
@@ -189,8 +189,9 @@ ufbt
 ```
 
 The `.fap` lands in `dist/`. `ufbt launch` builds and runs it on a connected
-Flipper. Verified against the release SDK (API 87.1) and the dev channel
-(API 88.2).
+Flipper. Verified against Momentum 87.1, OFW 1.5.1 (API 88.2) and its dev channel, and
+Unleashed 88.26. The `.fap` is refused by a loader with an older API major than
+the one it was built against, so the channel files are not interchangeable.
 
 ### Tests
 
