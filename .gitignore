@@ -1,4 +1,4 @@
-# build output — the .fap ships attached to the GitHub release
+# build output - the .fap ships attached to the GitHub release
 dist/
 build/
 .ufbt/
