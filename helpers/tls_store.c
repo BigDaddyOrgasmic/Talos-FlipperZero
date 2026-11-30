@@ -131,15 +131,17 @@ uint8_t tls_store_log_render(FuriString* out, uint8_t max) {
 
     if(file_stream_open(stream, TLS_LOG_PATH, FSAM_READ, FSOM_OPEN_EXISTING)) {
         FuriString* line = furi_string_alloc();
-        while(stream_read_line(stream, line)) {
-            TlsLogRow row;
-            /* Anything that does not parse cleanly is skipped rather than shown
-             * as garbage. */
-            if(!tls_log_parse(furi_string_get_cstr(line), &row)) continue;
+        if(log_tail_begin(stream, line)) {
+            while(stream_read_line(stream, line)) {
+                TlsLogRow row;
+                /* Anything that does not parse cleanly is skipped rather than
+                 * shown as garbage. */
+                if(!tls_log_parse(furi_string_get_cstr(line), &row)) continue;
 
-            ring[head] = row;
-            head = (uint8_t)((head + 1) % max);
-            if(count < max) count++;
+                ring[head] = row;
+                head = (uint8_t)((head + 1) % max);
+                if(count < max) count++;
+            }
         }
         furi_string_free(line);
     }
