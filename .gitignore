@@ -8,6 +8,7 @@ build/
 
 # host tests
 test/host_grade_test
+test/host_log_test
 
 # editor / tooling
 .vscode/
