@@ -3,7 +3,6 @@
 #include <lib/ibutton/ibutton_worker.h>
 #include <lib/ibutton/ibutton_protocols.h>
 #include <lib/ibutton/ibutton_key.h>
-#include <one_wire/maxim_crc.h>
 #include <string.h>
 
 struct KeyReader {
@@ -180,7 +179,7 @@ bool key_reader_take(KeyReader* r, KeyCapture* out, FuriString* rendered) {
      * blank by a copier that did not bother, and both are worth saying out
      * loud. */
     if(out->reading.proto == TlsProtoDallas && len >= TLS_ROM_LEN) {
-        out->reading.crc_calc = maxim_crc8(out->reading.data, TLS_ROM_LEN - 1, MAXIM_CRC8_INIT);
+        out->reading.crc_calc = tls_crc8(out->reading.data, TLS_ROM_LEN - 1);
         out->reading.crc_ok = (out->reading.crc_calc == out->reading.data[TLS_ROM_LEN - 1]);
     } else {
         /* Cyfral and Metakom carry no CRC field; there is nothing to fail. */
