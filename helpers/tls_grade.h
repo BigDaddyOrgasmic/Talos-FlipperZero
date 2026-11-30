@@ -158,6 +158,10 @@ void tls_grade_evaluate(const TlsReading* reading, TlsGrade* out);
  */
 uint8_t tls_crc8(const uint8_t* data, size_t len);
 
+/** Bytes 1..6 of a Dallas ROM, least significant first, as one 48-bit number.
+ *  Shared with the log layer so the byte order is defined in one place. */
+uint64_t tls_rom_serial(const uint8_t* rom);
+
 const char* tls_band_label(TlsBand band); /* "REPLAYABLE" .. "UNREAD" */
 const char* tls_band_blurb(TlsBand band); /* one sentence for the report */
 const char* tls_clone_time(TlsCloneClass c); /* "~3 s" */

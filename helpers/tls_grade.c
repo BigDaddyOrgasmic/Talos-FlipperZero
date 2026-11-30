@@ -775,8 +775,7 @@ static void hex_bytes(char* out, size_t out_sz, const uint8_t* data, uint8_t len
     }
 }
 
-/* Bytes 1..6 of the ROM, least significant first, as one 48-bit number. */
-static uint64_t rom_serial(const uint8_t* rom) {
+uint64_t tls_rom_serial(const uint8_t* rom) {
     uint64_t sn = 0;
     for(int i = 6; i >= 1; i--) {
         sn = (sn << 8) | rom[i];
@@ -927,7 +926,7 @@ void tls_grade_evaluate(const TlsReading* reading, TlsGrade* out) {
     uint64_t serial = 0;
 
     if(is_dallas && !short_rom) {
-        serial = rom_serial(reading->data);
+        serial = tls_rom_serial(reading->data);
         snprintf(out->serial_line, sizeof(out->serial_line), "Serial 0x%012llX", (unsigned long long)serial);
 
         bool all_zero = true, all_ones = true;
