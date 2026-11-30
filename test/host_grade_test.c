@@ -87,6 +87,7 @@ static void check_strings_sane(const TlsGrade* g, const char* who) {
     CHECK(g->headline[0] != '\0', "%s: headline is empty", who);
     CHECK(g->verdict[0] != '\0', "%s: verdict is empty", who);
     CHECK(g->id_line[0] != '\0', "%s: id_line is empty", who);
+    CHECK(g->serial_line[0] != '\0', "%s: serial_line is empty", who);
     CHECK(g->letter[0] != '\0', "%s: letter is empty", who);
 
     /* Every buffer must be NUL-terminated inside its own bounds. */
@@ -490,6 +491,7 @@ static void test_suspect(void) {
     evaluate_dirty(&short_rom, &g);
     CHECK(g.suspect, "a short ROM is suspect");
     CHECK_EQ_INT(g.parts.integrity, 0, "a short ROM forfeits integrity");
+    CHECK_EQ_STR(g.serial_line, "Serial incomplete", "a short ROM says so");
 }
 
 /* --------------------------------------------------- the neighbour ladder --- */

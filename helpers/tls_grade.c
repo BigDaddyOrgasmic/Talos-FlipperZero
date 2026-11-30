@@ -851,6 +851,7 @@ static void grade_unread(TlsGrade* out) {
     snprintf(out->what, sizeof(out->what), "Nothing answered the reset pulse");
     snprintf(out->headline, sizeof(out->headline), "Nothing answered on the contact");
     snprintf(out->id_line, sizeof(out->id_line), "-");
+    snprintf(out->serial_line, sizeof(out->serial_line), "-");
 
     tls_grade_add_finding(out, TlsFindInfo, "Nothing answered - so nothing here is a verdict");
     tls_grade_add_finding(out, TlsFindInfo, "Touch the key's flat face to the two pads");
@@ -917,6 +918,9 @@ void tls_grade_evaluate(const TlsReading* reading, TlsGrade* out) {
         "%s",
         info->headline ? info->headline : class_headline(info->cls));
     hex_bytes(out->id_line, sizeof(out->id_line), reading->data, data_len);
+    if(!is_dallas) {
+        snprintf(out->serial_line, sizeof(out->serial_line), "not a 1-Wire serial");
+    }
 
     /* --- does the ROM look like factory silicon ------------------------- *
      * Only tells that cannot be anything else. A run of zero bytes is *not*
@@ -926,16 +930,26 @@ void tls_grade_evaluate(const TlsReading* reading, TlsGrade* out) {
     const bool short_rom = is_dallas && data_len < TLS_ROM_LEN;
     uint64_t serial = 0;
 
-    if(is_dallas && !short_rom) {
-        serial = tls_rom_serial(reading->data);
-        snprintf(out->serial_line, sizeof(out->serial_line), "Serial 0x%012llX", (unsigned long long)serial);
+    if(is_dallas) {
+        if(short_rom) {
+            /* Bytes 1..6 are the serial; without all six the number would be a
+             * guess with zero padding, so name the state instead. */
+            snprintf(out->serial_line, sizeof(out->serial_line), "Serial incomplete");
+        } else {
+            serial = tls_rom_serial(reading->data);
+            snprintf(
+                out->serial_line,
+                sizeof(out->serial_line),
+                "Serial 0x%012llX",
+                (unsigned long long)serial);
 
-        bool all_zero = true, all_ones = true;
-        for(uint8_t i = 1; i <= 6; i++) {
-            if(reading->data[i] != 0x00) all_zero = false;
-            if(reading->data[i] != 0xFF) all_ones = false;
+            bool all_zero = true, all_ones = true;
+            for(uint8_t i = 1; i <= 6; i++) {
+                if(reading->data[i] != 0x00) all_zero = false;
+                if(reading->data[i] != 0xFF) all_ones = false;
+            }
+            if(all_zero || all_ones) out->suspect = true;
         }
-        if(all_zero || all_ones) out->suspect = true;
     }
     if(is_dallas && (!reading->crc_ok || short_rom)) out->suspect = true;
 
