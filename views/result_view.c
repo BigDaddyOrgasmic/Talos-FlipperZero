@@ -217,9 +217,11 @@ static bool result_view_input(InputEvent* event, void* context) {
 
 ResultView* result_view_alloc(void) {
     ResultView* v = malloc(sizeof(ResultView));
+    furi_assert(v);
     v->cb = NULL;
     v->ctx = NULL;
     v->view = view_alloc();
+    furi_assert(v->view);
     view_set_context(v->view, v);
     view_allocate_model(v->view, ViewModelTypeLocking, sizeof(ResultModel));
     view_set_draw_callback(v->view, result_view_draw);

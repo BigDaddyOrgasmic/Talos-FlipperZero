@@ -146,6 +146,7 @@ static void talos_tick_event_callback(void* context) {
 /* --------------------------------------------------------- lifecycle ----- */
 static TalosApp* talos_app_alloc(void) {
     TalosApp* app = malloc(sizeof(TalosApp));
+    furi_assert(app);
     memset(app, 0, sizeof(TalosApp));
 
     app->gui = furi_record_open(RECORD_GUI);

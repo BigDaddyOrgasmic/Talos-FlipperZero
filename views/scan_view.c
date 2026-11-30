@@ -198,7 +198,9 @@ static bool scan_view_input(InputEvent* event, void* context) {
 
 ScanView* scan_view_alloc(void) {
     ScanView* v = malloc(sizeof(ScanView));
+    furi_assert(v);
     v->view = view_alloc();
+    furi_assert(v->view);
     view_set_context(v->view, v);
     view_allocate_model(v->view, ViewModelTypeLocking, sizeof(ScanModel));
     view_set_draw_callback(v->view, scan_view_draw);

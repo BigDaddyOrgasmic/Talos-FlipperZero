@@ -69,6 +69,7 @@ static uint8_t hex_scan(const char* src, uint8_t* out, uint8_t max) {
 
 KeyReader* key_reader_alloc(void) {
     KeyReader* r = malloc(sizeof(KeyReader));
+    furi_assert(r);
     memset(r, 0, sizeof(KeyReader));
 
     r->mutex = furi_mutex_alloc(FuriMutexTypeNormal);
