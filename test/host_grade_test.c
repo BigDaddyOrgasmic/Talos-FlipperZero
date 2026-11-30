@@ -596,6 +596,31 @@ static void test_unread(void) {
     tls_grade_evaluate(&r, NULL); /* must simply return */
 }
 
+/* -------------------------------------------------------- finding list cap -- */
+
+static void test_finding_cap(void) {
+    printf("Finding list cap\n");
+
+    TlsGrade g;
+    memset(&g, 0, sizeof(g));
+
+    for(unsigned i = 0; i < TLS_MAX_FINDINGS + 3; i++) {
+        tls_grade_add_finding(&g, TlsFindInfo, "filler");
+    }
+    CHECK_EQ_INT(g.finding_num, TLS_MAX_FINDINGS, "the list stops at its cap");
+
+    /* A NULL or empty text must not consume a slot. */
+    memset(&g, 0, sizeof(g));
+    tls_grade_add_finding(&g, TlsFindWarn, NULL);
+    tls_grade_add_finding(&g, TlsFindWarn, "");
+    CHECK_EQ_INT(g.finding_num, 0, "nothing added for NULL or empty");
+
+    tls_grade_add_finding(&g, TlsFindWarn, "Keyring log write failed: SD full or write-protected");
+    CHECK_EQ_INT(g.finding_num, 1, "a real finding is kept");
+    CHECK_EQ_INT(strlen(g.findings[0].text), 52, "and kept whole");
+    CHECK(memchr(g.findings[0].text, '\0', sizeof(g.findings[0].text)) != NULL, "terminated");
+}
+
 /* ------------------------------------------------------ label bounds & UI --- */
 
 static void test_labels(void) {
@@ -695,6 +720,7 @@ int main(void) {
     test_suspect();
     test_neighbour();
     test_unread();
+    test_finding_cap();
     test_labels();
     test_thesis();
 

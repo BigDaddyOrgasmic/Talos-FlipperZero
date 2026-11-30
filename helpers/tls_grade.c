@@ -734,15 +734,16 @@ uint8_t tls_family_code_at(size_t index) {
 
 /* ------------------------------------------------------------- helpers ---- */
 
-static void add_finding(TlsGrade* out, TlsFindSeverity sev, const char* text) {
+void tls_grade_add_finding(TlsGrade* out, TlsFindSeverity sev, const char* text) {
+    if(out == NULL || text == NULL || text[0] == '\0') return;
     if(out->finding_num >= TLS_MAX_FINDINGS) return;
-    if(text == NULL || text[0] == '\0') return;
     TlsFinding* f = &out->findings[out->finding_num++];
     f->sev = sev;
     snprintf(f->text, sizeof(f->text), "%s", text);
 }
 
 static void add_findingf(TlsGrade* out, TlsFindSeverity sev, const char* fmt, ...) {
+    if(out == NULL || fmt == NULL) return;
     if(out->finding_num >= TLS_MAX_FINDINGS) return;
     TlsFinding* f = &out->findings[out->finding_num++];
     f->sev = sev;
@@ -851,11 +852,11 @@ static void grade_unread(TlsGrade* out) {
     snprintf(out->headline, sizeof(out->headline), "Nothing answered on the contact");
     snprintf(out->id_line, sizeof(out->id_line), "-");
 
-    add_finding(out, TlsFindInfo, "Nothing answered - so nothing here is a verdict");
-    add_finding(out, TlsFindInfo, "Touch the key's flat face to the two pads");
-    add_finding(out, TlsFindInfo, "The rim is ground; the centre is data");
-    add_finding(out, TlsFindInfo, "Hold it still - a rocking key breaks the bus");
-    add_finding(out, TlsFindWarn, "Plastic fobs need firm pressure to seat");
+    tls_grade_add_finding(out, TlsFindInfo, "Nothing answered - so nothing here is a verdict");
+    tls_grade_add_finding(out, TlsFindInfo, "Touch the key's flat face to the two pads");
+    tls_grade_add_finding(out, TlsFindInfo, "The rim is ground; the centre is data");
+    tls_grade_add_finding(out, TlsFindInfo, "Hold it still - a rocking key breaks the bus");
+    tls_grade_add_finding(out, TlsFindWarn, "Plastic fobs need firm pressure to seat");
 
     snprintf(
         out->verdict,
@@ -947,11 +948,11 @@ void tls_grade_evaluate(const TlsReading* reading, TlsGrade* out) {
         out->clone = TlsCloneNotAKey;
 
         add_findingf(out, TlsFindInfo, "This is a %s, not a credential", info->what);
-        add_finding(out, TlsFindInfo, "Grading it against door criteria would be a lie");
-        add_finding(out, TlsFindWarn, "Its 64-bit ROM still reads exactly like a key's");
-        add_finding(out, TlsFindInfo, "A lock that accepts it is no better off");
+        tls_grade_add_finding(out, TlsFindInfo, "Grading it against door criteria would be a lie");
+        tls_grade_add_finding(out, TlsFindWarn, "Its 64-bit ROM still reads exactly like a key's");
+        tls_grade_add_finding(out, TlsFindInfo, "A lock that accepts it is no better off");
         if(!reading->crc_ok) {
-            add_finding(out, TlsFindWarn, "ROM checksum failed - the read may be bad");
+            tls_grade_add_finding(out, TlsFindWarn, "ROM checksum failed - the read may be bad");
         }
 
         snprintf(
@@ -1029,29 +1030,29 @@ void tls_grade_evaluate(const TlsReading* reading, TlsGrade* out) {
             TlsFindCritical,
             "ROM checksum failed (expected %02X)",
             reading->crc_calc);
-        add_finding(out, TlsFindWarn, "Bad contact, or a blank a copier wrote carelessly");
+        tls_grade_add_finding(out, TlsFindWarn, "Bad contact, or a blank a copier wrote carelessly");
     }
 
     if(out->parts.auth == 0) {
-        add_finding(out, TlsFindCritical, "No challenge: one read hands over the whole key");
+        tls_grade_add_finding(out, TlsFindCritical, "No challenge: one read hands over the whole key");
     } else if(out->parts.auth < 20) {
-        add_finding(out, TlsFindWarn, "Gated by a password sent in the clear on the wire");
+        tls_grade_add_finding(out, TlsFindWarn, "Gated by a password sent in the clear on the wire");
     } else {
-        add_finding(out, TlsFindGood, "Challenge-response: it proves a secret it never sends");
+        tls_grade_add_finding(out, TlsFindGood, "Challenge-response: it proves a secret it never sends");
     }
 
     switch(out->clone) {
     case TlsCloneInstant:
-        add_finding(out, TlsFindCritical, "A Flipper, or a one-dollar blank, is a working copy");
+        tls_grade_add_finding(out, TlsFindCritical, "A Flipper, or a one-dollar blank, is a working copy");
         break;
     case TlsCloneBlank:
-        add_finding(out, TlsFindWarn, "A copy needs a same-type blank, not a bargain fob");
+        tls_grade_add_finding(out, TlsFindWarn, "A copy needs a same-type blank, not a bargain fob");
         break;
     case TlsCloneSniff:
-        add_finding(out, TlsFindWarn, "One tap on the contact during real use gets the password");
+        tls_grade_add_finding(out, TlsFindWarn, "One tap on the contact during real use gets the password");
         break;
     case TlsCloneLab:
-        add_finding(out, TlsFindGood, "A copy needs a secret that never leaves the die");
+        tls_grade_add_finding(out, TlsFindGood, "A copy needs a secret that never leaves the die");
         break;
     default:
         break;
@@ -1068,16 +1069,16 @@ void tls_grade_evaluate(const TlsReading* reading, TlsGrade* out) {
     }
 
     if(out->suspect && reading->crc_ok) {
-        add_finding(out, TlsFindWarn, "Serial is all 00 or all FF - not factory silicon");
+        tls_grade_add_finding(out, TlsFindWarn, "Serial is all 00 or all FF - not factory silicon");
     }
 
     if(proto == TlsProtoCyfral) {
-        add_finding(out, TlsFindCritical, "No checksum at all: a misread is indistinguishable");
+        tls_grade_add_finding(out, TlsFindCritical, "No checksum at all: a misread is indistinguishable");
     }
 
     for(unsigned i = 0; i < TLS_ENTRY_NOTES; i++) {
         if(info->note[i] == NULL) break;
-        add_finding(out, info->nsev[i], info->note[i]);
+        tls_grade_add_finding(out, info->nsev[i], info->note[i]);
     }
 
     /* --- verdict --------------------------------------------------------- */

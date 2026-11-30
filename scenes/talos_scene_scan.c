@@ -61,9 +61,15 @@ bool talos_scene_scan_on_event(void* context, SceneManagerEvent event) {
             }
 
             tls_grade_evaluate(&app->capture.reading, &app->grade);
-            /* Only real reads reach the log; a timeout is not a key. */
-            if(app->settings.logging) {
-                tls_store_log_append(&app->grade, &app->capture.reading);
+            /* Only real reads reach the log; a timeout is not a key. A card
+             * that is full or locked loses the row, so say it on the report
+             * rather than failing silently. */
+            if(app->settings.logging &&
+               !tls_store_log_append(&app->grade, &app->capture.reading)) {
+                tls_grade_add_finding(
+                    &app->grade,
+                    TlsFindWarn,
+                    "Keyring log write failed: SD full or write-protected");
             }
             talos_notify_graded(app, &app->grade);
 

@@ -151,6 +151,10 @@ typedef struct {
 /** The one entry point. `out` is fully written; nothing is left stale. */
 void tls_grade_evaluate(const TlsReading* reading, TlsGrade* out);
 
+/** Append one finding, dropping it when the list is full. For facts that arrive
+ *  after grading, such as a failed log write. */
+void tls_grade_add_finding(TlsGrade* out, TlsFindSeverity sev, const char* text);
+
 /**
  * The CRC-8 a Dallas ROM carries in byte 7, over bytes 0..6. Same polynomial
  * the firmware's maxim_crc8() uses (x^8 + x^5 + x^4 + 1, reflected); kept here
