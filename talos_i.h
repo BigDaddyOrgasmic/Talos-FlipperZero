@@ -21,7 +21,7 @@
 #include "scenes/talos_scene.h"
 
 /* Must match fap_version in application.fam. Bump both together. */
-#define TALOS_VERSION "1.1"
+#define TALOS_VERSION "1.2"
 
 typedef enum {
     TalosViewSubmenu,

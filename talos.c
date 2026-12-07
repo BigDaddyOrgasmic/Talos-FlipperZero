@@ -71,6 +71,17 @@ static const NotificationSequence seq_neutral = {
     NULL,
 };
 
+/* The filtered list, built per grade.
+ *
+ * notification_message() queues the pointer and returns; the notification
+ * service walks that pointer later, on its own thread, across the delays in
+ * the sequence. A stack array would already be dead by the first tone and the
+ * playback would read whatever the frame was reused for - a small integer there
+ * dereferences as address 0x00000008 and lands in the MPU's no-access NULL
+ * region, which is the MemManage reboot. One buffer is enough: a notification
+ * is fired once per grade, and the next one is a whole scene away. */
+static const NotificationMessage* playable[16];
+
 /* Which setting owns a message. Anything that is not a channel (a delay) is
  * always kept, so the timing survives when a channel is dropped. */
 static bool channel_enabled(const TalosApp* app, NotificationMessageType type) {
@@ -117,7 +128,6 @@ void talos_notify_graded(TalosApp* app, const TlsGrade* grade) {
 
     /* Drop the messages of every channel the user turned off, keeping the
      * delays so what is left still has its rhythm. */
-    const NotificationMessage* playable[16];
     size_t n = 0;
     for(size_t i = 0; (*seq)[i] != NULL && n + 1 < COUNT_OF(playable); i++) {
         if(channel_enabled(app, (*seq)[i]->type)) playable[n++] = (*seq)[i];
