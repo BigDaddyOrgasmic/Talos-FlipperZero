@@ -196,7 +196,14 @@ bool key_reader_take(KeyReader* r, KeyCapture* out, FuriString* rendered) {
 
     if(rendered != NULL) {
         furi_string_reset(rendered);
-        ibutton_protocols_render_data(r->protocols, r->key, rendered);
+        /* Brief data, not render_data: every protocol implements it, while
+         * render_data is optional in the protocol tables and NULL for the whole
+         * DS1990 family, including the RW1990. The group dispatcher calls the
+         * slot without a NULL test, so render_data on a Dallas key branches to
+         * address 0 and lands in the MPU's no-access NULL region (MemManage).
+         * There is also nothing longer to render here: a key carries only the
+         * ROM. */
+        ibutton_protocols_render_brief_data(r->protocols, r->key, rendered);
     }
 
     return true;
